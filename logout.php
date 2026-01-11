@@ -1,0 +1,17 @@
+<?php
+// Selalu mulai session untuk mengaksesnya
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Hapus semua variabel session
+$_SESSION = [];
+
+// Hancurkan session
+session_unset();
+session_destroy();
+
+// Redirect ke halaman login
+header("Location: login.php");
+exit;
+?>
