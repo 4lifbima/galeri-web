@@ -2,37 +2,26 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-// Asumsi config.php ada di folder config/
 require_once './config/config.php';
 
-// --- LOGIKA BARU: PENCARIAN & PAGINATION ---
-
-// 1. Tentukan variabel untuk pagination
 $page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int)$_GET['page'] : 1;
-$limit = 6; // 6 karya per halaman
+$limit = 6;
 $offset = ($page - 1) * $limit;
 
-// 2. Tentukan variabel untuk pencarian
-// Kita menggunakan real_escape_string untuk keamanan query
 $search_term = isset($_GET['search']) ? $conn->real_escape_string($_GET['search']) : '';
 $sql_search_condition = "";
 
 if (!empty($search_term)) {
-    // Tambahkan kondisi WHERE jika ada pencarian
     $sql_search_condition = " AND (judul_karya LIKE '%$search_term%' OR nama_pengirim LIKE '%$search_term%' OR deskripsi LIKE '%$search_term%') ";
 }
 
-// 3. Dapatkan TOTAL karya (untuk menghitung total halaman)
 $count_sql = "SELECT COUNT(*) as total FROM karya WHERE status = 'approved' $sql_search_condition";
 $count_result = $conn->query($count_sql);
 $total_karya = $count_result->fetch_assoc()['total'];
 $total_pages = ceil($total_karya / $limit);
 
-// 4. Dapatkan karya untuk HALAMAN INI (dengan LIMIT dan OFFSET)
 $sql = "SELECT * FROM karya WHERE status = 'approved' $sql_search_condition ORDER BY uploaded_at DESC LIMIT $limit OFFSET $offset";
 $result = $conn->query($sql);
-
-// --- AKHIR LOGIKA BARU ---
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -51,39 +40,126 @@ $result = $conn->query($sql);
         .line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
         .modal { transition: opacity 0.25s ease; }
         .modal-content { transition: transform 0.25s ease; }
-        /* Style untuk pagination active */
-        .pagination-active {
-            background-color: #4f46e5; /* bg-indigo-600 */
-            color: white;
-            border-color: #4f46e5;
+        
+        /* Modern Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+        @keyframes float-reverse {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(-5deg); }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.05); }
+        }
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .float-animation { animation: float 6s ease-in-out infinite; }
+        .float-animation-reverse { animation: float-reverse 8s ease-in-out infinite; }
+        .pulse-glow { animation: pulse-glow 4s ease-in-out infinite; }
+        .gradient-animate {
+            background-size: 200% 200%;
+            animation: gradient-shift 8s ease infinite;
+        }
+        
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        
+        /* Modern Card Hover */
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px -12px rgba(79, 70, 229, 0.25);
+        }
+        
+        /* Gradient Border */
+        .gradient-border {
+            position: relative;
+            background: linear-gradient(white, white) padding-box,
+                        linear-gradient(135deg, #818cf8, #4f46e5, #6366f1) border-box;
+            border: 2px solid transparent;
+        }
+        
+        /* Button Glow */
+        .btn-glow {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .btn-glow::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s ease;
+        }
+        .btn-glow:hover::before {
+            left: 100%;
+        }
+        .btn-glow:hover {
+            box-shadow: 0 10px 40px -10px rgba(79, 70, 229, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        /* Search Input Glow */
+        .search-glow:focus {
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15), 0 8px 25px -8px rgba(79, 70, 229, 0.3);
+        }
+        
+        /* Modern Modal */
+        .modal-glass {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
         }
     </style>
 </head>
-<body class="bg-white">
-    <nav class="bg-white/95 backdrop-blur-sm shadow-sm sticky top-0 z-50">
+<body class="bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
+    <!-- Navbar -->
+    <nav class="glass shadow-lg shadow-indigo-500/5 sticky top-0 z-50">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div class="flex h-16 justify-between">
                 <div class="flex">
                     <div class="flex flex-shrink-0 items-center gap-2">
-                        <img class="block h-6 w-auto" src="assets/galeri.png" alt="Logo Perusahaan">
-                        <p class="font-bold">Galeri Karya</p>
+                        <img class="block h-7 w-auto" src="assets/galeri.png" alt="Logo">
+                        <p class="font-bold text-gray-800 text-lg">Galeri Karya</p>
                     </div>
                 </div>
                 <div class="hidden sm:ml-6 sm:flex sm:items-center sm:space-x-8">
-                    <a href="./" class="inline-flex items-center border-b-2 border-indigo-500 px-1 pt-1 text-sm font-medium text-gray-900">
+                    <a href="./" class="inline-flex items-center border-b-2 border-indigo-500 px-1 pt-1 text-sm font-semibold text-indigo-600">
                         Galeri
                     </a>
-                    <a href="upload/" class="inline-flex items-center border-b-2 border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700">
+                    <a href="upload/" class="inline-flex items-center border-b-2 border-transparent px-1 pt-1 text-sm font-medium text-gray-500 hover:border-indigo-300 hover:text-indigo-600 transition-all duration-300">
                         Upload Karya
                     </a>
                 </div>
                 <div class="hidden sm:ml-6 sm:flex sm:items-center">
-                    <a href="upload/" class="inline-flex items-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                    <a href="upload/" class="btn-glow inline-flex items-center rounded-xl border border-transparent bg-gradient-to-r from-indigo-600 to-indigo-700 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30">
                         Kirim Proyek
                     </a>
                 </div>
                 <div class="-mr-2 flex items-center sm:hidden">
-                    <button type="button" id="mobile-menu-button" class="inline-flex items-center justify-center rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500" aria-controls="mobile-menu" aria-expanded="false">
+                    <button type="button" id="mobile-menu-button" class="inline-flex items-center justify-center rounded-xl p-2 text-gray-400 hover:bg-indigo-50 hover:text-indigo-600 transition-colors duration-300" aria-controls="mobile-menu" aria-expanded="false">
                         <span class="sr-only">Buka menu</span>
                         <svg class="block h-6 w-6" id="icon-open" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
@@ -96,31 +172,54 @@ $result = $conn->query($sql);
             </div>
         </div>
         <div class="hidden sm:hidden" id="mobile-menu">
-            <div class="space-y-1 pt-2 pb-3">
+            <div class="space-y-1 pt-2 pb-3 bg-white/80 backdrop-blur-lg">
                 <a href="./" class="block border-l-4 border-indigo-500 bg-indigo-50 py-2 pl-3 pr-4 text-base font-medium text-indigo-700">Galeri</a>
                 <a href="upload/" class="block border-l-4 border-transparent py-2 pl-3 pr-4 text-base font-medium text-gray-500 hover:border-gray-300 hover:bg-gray-50 hover:text-gray-700">Upload Karya</a>
             </div>
-            <div class="border-t border-gray-200 pt-4 pb-3">
-                <a href="upload/" class="flex items-center justify-center rounded-md border border-transparent bg-indigo-600 mx-4 px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-indigo-700">Kirim Proyek</a>
+            <div class="border-t border-gray-200/50 pt-4 pb-3 px-4">
+                <a href="upload/" class="flex items-center justify-center rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 px-4 py-2.5 text-base font-semibold text-white shadow-lg">Kirim Proyek</a>
             </div>
         </div>
     </nav>
 
     <main>
-        <div class="relative bg-white overflow-hidden">
-            <div class="absolute inset-0" style="background-image: radial-gradient(circle, rgba(0, 0, 0, 0.03) 1px, transparent 1px); background-size: 1rem 1rem;" aria-hidden="true"></div>
-            <div class="relative mx-auto max-w-7xl py-24 px-4 sm:py-32 sm:px-6 lg:px-8">
+        <!-- Hero Section -->
+        <div class="relative overflow-hidden">
+            <!-- Animated Background Shapes -->
+            <div class="absolute inset-0 overflow-hidden pointer-events-none">
+                <div class="absolute -top-40 -right-40 w-96 h-96 bg-gradient-to-br from-indigo-400/20 to-purple-400/20 rounded-full blur-3xl float-animation"></div>
+                <div class="absolute -bottom-40 -left-40 w-96 h-96 bg-gradient-to-tr from-blue-400/20 to-indigo-400/20 rounded-full blur-3xl float-animation-reverse"></div>
+                <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-indigo-200/30 to-purple-200/30 rounded-full blur-3xl pulse-glow"></div>
+            </div>
+            
+            <!-- Grid Pattern -->
+            <div class="absolute inset-0" style="background-image: radial-gradient(circle, rgba(99, 102, 241, 0.06) 1px, transparent 1px); background-size: 2rem 2rem;" aria-hidden="true"></div>
+            
+            <div class="relative mx-auto max-w-7xl py-24 px-4 sm:py-36 sm:px-6 lg:px-8">
                 <div class="text-center">
+                    <div class="inline-flex items-center px-4 py-2 rounded-full bg-indigo-100/80 backdrop-blur-sm border border-indigo-200/50 mb-6">
+                        <span class="w-2 h-2 bg-indigo-500 rounded-full mr-2 animate-pulse"></span>
+                        <span class="text-sm font-medium text-indigo-700">Platform Galeri Kreatif</span>
+                    </div>
                     <h1 class="text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl lg:text-6xl">
                         <span class="block">Galeri Karya Digital</span>
-                        <span class="block text-indigo-600">Komunitas Kreatif</span>
+                        <span class="block mt-2 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 gradient-animate bg-clip-text text-transparent">Komunitas Kreatif</span>
                     </h1>
-                    <p class="mt-6 max-w-lg mx-auto text-xl text-gray-500 sm:max-w-3xl">
+                    <p class="mt-6 max-w-2xl mx-auto text-xl text-gray-600 leading-relaxed">
                         Temukan inspirasi dari berbagai proyek website luar biasa yang dibuat oleh para pengembang dan desainer berbakat.
                     </p>
-                    <div class="mt-10 max-w-sm mx-auto sm:max-w-none sm:flex sm:justify-center">
-                        <a href="upload/" class="flex items-center justify-center rounded-md border border-transparent bg-indigo-600 px-8 py-3 text-base font-medium text-white shadow-lg hover:bg-indigo-700 sm:text-lg">
+                    <div class="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
+                        <a href="upload/" class="btn-glow inline-flex items-center justify-center rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-700 px-8 py-4 text-base font-semibold text-white shadow-xl shadow-indigo-500/30">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                            </svg>
                             Upload Karya Anda
+                        </a>
+                        <a href="#galeri" class="inline-flex items-center justify-center rounded-2xl bg-white/80 backdrop-blur-sm border-2 border-gray-200 px-8 py-4 text-base font-semibold text-gray-700 hover:border-indigo-300 hover:text-indigo-600 transition-all duration-300 shadow-lg shadow-gray-200/50">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                            </svg>
+                            Lihat Galeri
                         </a>
                     </div>
                 </div>
@@ -128,20 +227,28 @@ $result = $conn->query($sql);
         </div>
 
         <!-- Galeri Karya -->
-        <div class="bg-blue-50">
+        <div id="galeri" class="relative bg-gradient-to-b from-indigo-50/50 via-white to-slate-50">
             <div class="mx-auto max-w-7xl py-16 px-4 sm:py-24 sm:px-6 lg:px-8">
+                <!-- Search Bar -->
                 <div class="max-w-2xl mx-auto mb-12">
-                    <form action="index.php" method="GET" class="flex items-center gap-2">
+                    <form action="index.php" method="GET" class="flex items-center gap-3">
                         <label for="search" class="sr-only">Cari Karya</label>
-                        <input type="text" name="search" id="search"
-                               class="block w-full rounded-lg border-indigo-300 p-3 text-base placeholder-gray-400 shadow-sm focus:border-indigo-300 focus:ring-2 focus:ring-indigo-300"
-                               placeholder="Cari berdasarkan judul, nama, atau deskripsi..."
-                               value="<?php echo htmlspecialchars($search_term, ENT_QUOTES); ?>">
+                        <div class="relative flex-1">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                </svg>
+                            </div>
+                            <input type="text" name="search" id="search"
+                                   class="search-glow block w-full rounded-2xl border-0 bg-white pl-12 pr-4 py-4 text-base placeholder-gray-400 shadow-lg shadow-gray-200/50 ring-1 ring-gray-200 focus:ring-2 focus:ring-indigo-500 transition-all duration-300"
+                                   placeholder="Cari berdasarkan judul, nama, atau deskripsi..."
+                                   value="<?php echo htmlspecialchars($search_term, ENT_QUOTES); ?>">
+                        </div>
                         <button type="submit"
-                                class="inline-flex items-center justify-center rounded-lg border border-transparent bg-indigo-600 p-3 text-base font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                                class="btn-glow inline-flex items-center justify-center rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-700 p-4 text-white shadow-lg shadow-indigo-500/30 hover:shadow-xl">
                             <span class="sr-only">Cari</span>
-                            <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                             </svg>
                         </button>
                     </form>
@@ -155,39 +262,36 @@ $result = $conn->query($sql);
                     <div class="grid grid-cols-1 gap-y-10 gap-x-6 sm:grid-cols-2 lg:grid-cols-3 xl:gap-x-8">
                         
                         <?php while($row = $result->fetch_assoc()): 
-                            
                             $thumbnail_path_db = $row['thumbnail_path'];
                             $thumbnail_path_bersih = str_replace("../", "", $thumbnail_path_db);
                             $thumbnail_path = htmlspecialchars($thumbnail_path_bersih); 
-
                             $judul_karya = htmlspecialchars($row['judul_karya']);
                             $nama_pengirim = htmlspecialchars($row['nama_pengirim']);
                             $deskripsi = htmlspecialchars($row['deskripsi']);
-                            
                             $judul_karya_js = addslashes($judul_karya);
                             $nama_pengirim_js = addslashes($nama_pengirim);
                             $deskripsi_js = addslashes(str_replace(["\r", "\n"], ' ', $deskripsi));
                         ?>
 
-                        <div class="group relative flex flex-col bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden transition-shadow hover:shadow-lg">
-                            <div class="aspect-video bg-gray-200 overflow-hidden">
+                        <div class="card-hover glass-card gradient-border rounded-2xl overflow-hidden shadow-lg shadow-indigo-500/5">
+                            <div class="aspect-video bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
                                 <img src="<?php echo $thumbnail_path; ?>"
                                     alt="Preview <?php echo $judul_karya; ?>."
-                                    class="h-full w-full object-cover object-center group-hover:scale-105 transition-transform duration-300">
+                                    class="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-110">
                             </div>
-                            <div class="p-5 flex-grow">
+                            <div class="p-6">
                                 <h3 class="text-lg font-bold text-gray-900">
                                     <?php echo $judul_karya; ?>
                                 </h3>
-                                <p class="text-sm font-medium text-gray-700 mt-1">
+                                <p class="text-sm font-medium text-gray-600 mt-2">
                                     Oleh: 
-                                    <span class="text-indigo-600"><?php echo $nama_pengirim; ?></span>
+                                    <span class="text-indigo-600 font-semibold"><?php echo $nama_pengirim; ?></span>
                                 </p>
-                                <p class="text-sm text-gray-500 mt-2 line-clamp-2">
+                                <p class="text-sm text-gray-500 mt-3 line-clamp-2 leading-relaxed">
                                     <?php echo $deskripsi; ?>
                                 </p>
                             </div>
-                            <div class="p-4 bg-gray-50 border-t border-gray-200">
+                            <div class="px-6 pb-6">
                                 <button type="button"
                                    onclick="openDetailModal(
                                        '<?php echo $thumbnail_path; ?>',
@@ -195,7 +299,11 @@ $result = $conn->query($sql);
                                        '<?php echo $nama_pengirim_js; ?>',
                                        '<?php echo $deskripsi_js; ?>'
                                    )"
-                                   class="w-full flex items-center justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                                   class="btn-glow w-full flex items-center justify-center py-3 px-4 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-indigo-700 shadow-lg shadow-indigo-500/25 transition-all duration-300">
+                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                    </svg>
                                     Lihat Detail
                                 </button>
                             </div>
@@ -203,49 +311,51 @@ $result = $conn->query($sql);
                         
                         <?php endwhile; ?>
 
-                    </div> 
-                    <nav class="mt-16 flex items-center justify-between border-t border-gray-200 px-4 sm:px-0">
-                        <div class="w-0 flex-1 flex mt-2">
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <nav class="mt-16 flex items-center justify-between border-t border-gray-200/50 px-4 sm:px-0 pt-6">
+                        <div class="w-0 flex-1 flex">
                             <?php if ($page > 1): ?>
                                 <a href="?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search_term); ?>"
-                                   class="inline-flex items-center bg-white py-2 px-2 rounded-md border-t-2 border-transparent text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700">
-                                    <svg class="mr-3 h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fill-rule="evenodd" d="M7.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l2.293 2.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+                                   class="inline-flex items-center px-4 py-2.5 rounded-xl bg-white shadow-md border border-gray-200 text-sm font-medium text-gray-600 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 transition-all duration-300">
+                                    <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                                     </svg>
                                     Sebelumnya
                                 </a>
                             <?php else: ?>
-                                <span class="inline-flex items-center bg-white py-2 px-2 rounded-md border-t-2 border-transparent text-sm font-medium text-gray-400 cursor-not-allowed opacity-50">
-                                    <svg class="mr-3 h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fill-rule="evenodd" d="M7.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l2.293 2.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+                                <span class="inline-flex items-center px-4 py-2.5 rounded-xl bg-gray-100 text-sm font-medium text-gray-400 cursor-not-allowed">
+                                    <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                                     </svg>
                                     Sebelumnya
                                 </span>
                             <?php endif; ?>
                         </div>
-                        <div class="hidden md:flex mt-2">
+                        <div class="hidden md:flex gap-2">
                             <?php for ($i = 1; $i <= $total_pages; $i++): ?>
                                 <a href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search_term); ?>"
-                                   class="inline-flex items-center bg-white py-2 px-2 rounded-md border-t-2 text-sm font-medium 
-                                   <?php echo ($i == $page) ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'; ?>">
+                                   class="inline-flex items-center justify-center w-10 h-10 rounded-xl text-sm font-semibold transition-all duration-300
+                                   <?php echo ($i == $page) ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-500/30' : 'bg-white border border-gray-200 text-gray-600 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200'; ?>">
                                     <?php echo $i; ?>
                                 </a>
                             <?php endfor; ?>
                         </div>
-                        <div class="w-0 flex-1 flex justify-end mt-2">
+                        <div class="w-0 flex-1 flex justify-end">
                             <?php if ($page < $total_pages): ?>
                                 <a href="?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search_term); ?>"
-                                   class="inline-flex items-center bg-white py-2 px-2 rounded-md border-t-2 border-transparent text-sm font-medium text-gray-500 hover:border-gray-300 hover:text-gray-700">
+                                   class="inline-flex items-center px-4 py-2.5 rounded-xl bg-white shadow-md border border-gray-200 text-sm font-medium text-gray-600 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 transition-all duration-300">
                                     Selanjutnya
-                                    <svg class="ml-3 h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fill-rule="evenodd" d="M12.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-2.293-2.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    <svg class="ml-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                     </svg>
                                 </a>
                             <?php else: ?>
-                                <span class="inline-flex items-center bg-white py-2 px-2 rounded-md border-t-2 border-transparent text-sm font-medium text-gray-400 cursor-not-allowed opacity-50">
+                                <span class="inline-flex items-center px-4 py-2.5 rounded-xl bg-gray-100 text-sm font-medium text-gray-400 cursor-not-allowed">
                                     Selanjutnya
-                                    <svg class="ml-3 h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fill-rule="evenodd" d="M12.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-2.293-2.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    <svg class="ml-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                     </svg>
                                 </span>
                             <?php endif; ?>
@@ -254,17 +364,19 @@ $result = $conn->query($sql);
 
                 <?php else: ?>
                     <div class="text-center py-16">
-                        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
-                        </svg>
-                        <h3 class="mt-2 text-xl font-medium text-gray-900">
+                        <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-indigo-100 mb-6">
+                            <svg class="h-10 w-10 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900">
                             <?php echo empty($search_term) ? 'Mohon Maaf...' : 'Pencarian Tidak Ditemukan'; ?>
                         </h3>
-                        <p class="mt-1 text-base text-gray-500">
+                        <p class="mt-2 text-base text-gray-500">
                             <?php echo empty($search_term) ? 'Belum ada karya yang disetujui untuk ditampilkan.' : 'Tidak ada karya yang cocok dengan kata kunci Anda.'; ?>
                         </p>
-                        <div class="mt-6">
-                            <a href="upload/" class="inline-flex items-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700">
+                        <div class="mt-8">
+                            <a href="upload/" class="btn-glow inline-flex items-center rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30">
                                 <?php echo empty($search_term) ? 'Jadilah yang Pertama Upload' : 'Upload Karya Baru'; ?>
                             </a>
                         </div>
@@ -275,30 +387,34 @@ $result = $conn->query($sql);
         </div>
     </main>
 
-    <footer class="bg-white border-t border-gray-200">
-        <div class="mx-auto max-w-7xl py-12 px-4 sm:px-6 lg:px-8">
-            <p class="text-center text-base text-gray-400">&copy; 2025 Galeri Karya. Semua hak cipta dilindungi.</p>
+    <!-- Footer -->
+    <footer class="relative bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900">
+        <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-50"></div>
+        <div class="relative mx-auto max-w-7xl py-12 px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col items-center">
+                <div class="flex items-center gap-2 mb-4">
+                    <img class="h-8 w-auto brightness-0 invert" src="assets/galeri.png" alt="Logo">
+                    <span class="font-bold text-white text-lg">Galeri Karya</span>
+                </div>
+                <p class="text-center text-sm text-gray-400">&copy; 2025 Galeri Karya. Semua hak cipta dilindungi.</p>
+            </div>
         </div>
     </footer>
 
-    <div id="detailModal" class="modal fixed inset-0 z-50 overflow-y-auto bg-gray-900 bg-opacity-80 flex items-center justify-center p-4 hidden opacity-0">
-        
-        <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-3xl mx-auto max-h-[90vh] overflow-y-auto transform scale-95 flex flex-col">
-            
-            <div class="w-full bg-gray-200 rounded-t-lg max-h-[60vh] flex justify-center items-center overflow-hidden">
+    <!-- Modal Detail -->
+    <div id="detailModal" class="modal fixed inset-0 z-50 overflow-y-auto bg-gray-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden opacity-0">
+        <div class="modal-content modal-glass rounded-3xl shadow-2xl w-full max-w-3xl mx-auto max-h-[90vh] overflow-y-auto transform scale-95 flex flex-col border border-gray-200/50">
+            <div class="w-full bg-gradient-to-br from-gray-100 to-gray-200 rounded-t-3xl max-h-[60vh] flex justify-center items-center overflow-hidden">
                 <img id="modalImage" src="" alt="Detail Karya" class="w-auto h-auto max-w-full max-h-[60vh] object-contain">
             </div>
-            <div class="p-6 sm:p-8 flex-shrink-0">
+            <div class="p-8">
                 <h3 id="modalTitle" class="text-2xl font-bold text-gray-900"></h3>
-                <p id="modalAuthor" class="text-base font-medium text-indigo-600 mt-2"></p>
-                <p id="modalDescription" class="text-base text-gray-600 mt-4"></p>
+                <p id="modalAuthor" class="text-base font-semibold text-indigo-600 mt-2"></p>
+                <p id="modalDescription" class="text-base text-gray-600 mt-4 leading-relaxed"></p>
             </div>
-
         </div>
     </div>
 
-
-    <!-- Script -->
     <script>
         const btn = document.getElementById('mobile-menu-button');
         const menu = document.getElementById('mobile-menu');
@@ -337,9 +453,9 @@ $result = $conn->query($sql);
                     position: 'right', 
                     stopOnFocus: true,
                     style: {
-                        background: '#00b09b',
-                        borderRadius: '0.5rem',
-                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)'
+                        background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+                        borderRadius: '1rem',
+                        boxShadow: '0 10px 40px -10px rgba(79, 70, 229, 0.5)'
                     },
                 }).showToast();
             });
@@ -348,7 +464,6 @@ $result = $conn->query($sql);
         }
         ?>
 
-        // Skrip Modal Detail (Tidak berubah)
         const detailModal = document.getElementById('detailModal');
         const modalContent = detailModal.querySelector('.modal-content');
         function openDetailModal(imgSrc, title, author, desc) {
